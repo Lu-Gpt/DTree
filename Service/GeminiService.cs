@@ -1,0 +1,154 @@
+using System.Text;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+
+namespace DTree.Service
+{
+    public sealed class GeminiService : IGeminiService
+    {
+        private const string DefaultModel = "gemini-flash-latest";
+        private const string ApiKeyPlaceholder = "YOUR_GEMINI_API_KEY";
+
+        private readonly HttpClient httpClient;
+        private readonly string apiKey;
+        private readonly string systemInstruction;
+        private readonly bool disposeHttpClient;
+
+        public GeminiService(string apiKey, string systemInstruction = "", HttpClient? httpClient = null)
+        {
+            this.apiKey = apiKey?.Trim() ?? string.Empty;
+            this.systemInstruction = systemInstruction?.Trim() ?? string.Empty;
+            this.httpClient = httpClient ?? new HttpClient
+            {
+                BaseAddress = new Uri("https://generativelanguage.googleapis.com/")
+            };
+            disposeHttpClient = httpClient is null;
+        }
+
+        public static GeminiService FromAppSettings(string filePath = "appsettings.json")
+        {
+            if (!File.Exists(filePath))
+            {
+                throw new InvalidOperationException("找不到 appsettings.json，請確認設定檔已建立並複製到輸出目錄。");
+            }
+
+            var settings = JObject.Parse(File.ReadAllText(filePath));
+            var geminiSettings = settings["Gemini"];
+            var apiKey = geminiSettings?["ApiKey"]?.ToString();
+            var systemInstruction = geminiSettings?["SystemInstruction"]?.ToString();
+
+            return new GeminiService(apiKey ?? string.Empty, systemInstruction ?? string.Empty);
+        }
+
+        public async Task<string> GenerateContentAsync(string prompt, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(prompt))
+            {
+                throw new ArgumentException("請先輸入要傳送給 Gemini 的文字。", nameof(prompt));
+            }
+
+            if (string.IsNullOrWhiteSpace(apiKey) || apiKey == ApiKeyPlaceholder)
+            {
+                throw new InvalidOperationException("請先在 appsettings.json 的 Gemini:ApiKey 設定有效的 API Key。");
+            }
+
+            var payload = CreatePayload(prompt);
+
+            using var content = new StringContent(payload.ToString(Formatting.None), Encoding.UTF8, "application/json");
+            using var request = new HttpRequestMessage(HttpMethod.Post, $"v1beta/models/{DefaultModel}:generateContent");
+
+            request.Headers.Add("x-goog-api-key", apiKey);
+            request.Content = content;
+
+            using var response = await httpClient.SendAsync(request, cancellationToken);
+            var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                throw new InvalidOperationException($"Gemini API 呼叫失敗 ({(int)response.StatusCode} {response.ReasonPhrase})：{GetErrorMessage(responseBody)}");
+            }
+
+            return GetResponseText(responseBody);
+        }
+
+        public void Dispose()
+        {
+            if (disposeHttpClient)
+            {
+                httpClient.Dispose();
+            }
+        }
+
+        private JObject CreatePayload(string prompt)
+        {
+            var payload = new JObject
+            {
+                ["contents"] = new JArray
+                {
+                    new JObject
+                    {
+                        ["parts"] = new JArray
+                        {
+                            new JObject
+                            {
+                                ["text"] = prompt
+                            }
+                        }
+                    }
+                }
+            };
+
+            if (!string.IsNullOrWhiteSpace(systemInstruction))
+            {
+                payload["system_instruction"] = new JObject
+                {
+                    ["parts"] = new JArray
+                    {
+                        new JObject
+                        {
+                            ["text"] = systemInstruction
+                        }
+                    }
+                };
+            }
+
+            return payload;
+        }
+
+        private static string GetResponseText(string responseBody)
+        {
+            var json = JObject.Parse(responseBody);
+            var parts = json["candidates"]?[0]?["content"]?["parts"] as JArray;
+            var text = parts is null
+                ? string.Empty
+                : string.Join(Environment.NewLine, parts
+                    .Select(part => part["text"]?.ToString())
+                    .Where(partText => !string.IsNullOrWhiteSpace(partText)));
+
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                throw new InvalidOperationException("Gemini API 回傳內容中沒有可顯示的文字。");
+            }
+
+            return text;
+        }
+
+        private static string GetErrorMessage(string responseBody)
+        {
+            if (string.IsNullOrWhiteSpace(responseBody))
+            {
+                return "沒有錯誤內容。";
+            }
+
+            try
+            {
+                var json = JObject.Parse(responseBody);
+                return json["error"]?["message"]?.ToString() ?? responseBody;
+            }
+            catch (JsonReaderException)
+            {
+                return responseBody;
+            }
+        }
+    }
+}
