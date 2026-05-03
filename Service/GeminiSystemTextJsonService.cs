@@ -46,19 +46,22 @@ namespace DTree.Service
             return new GeminiSystemTextJsonService(options);
         }
 
-        public async Task<string> GenerateContentAsync(string prompt, CancellationToken cancellationToken = default)
+        public async Task<string> GenerateContentAsync(
+            string prompt,
+            IReadOnlyList<GeminiImageInput>? images = null,
+            CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(prompt))
             {
-                throw new ArgumentException("請先輸入要傳送給 Gemini 的文字。", nameof(prompt));
+                throw new ArgumentException("請輸入要傳送給 Gemini 的文字。", nameof(prompt));
             }
 
             if (string.IsNullOrWhiteSpace(options.ApiKey) || options.ApiKey == ApiKeyPlaceholder)
             {
-                throw new InvalidOperationException("請先在 appsettings.json 的 Gemini:ApiKey 設定有效的 API Key。");
+                throw new InvalidOperationException("請在 appsettings.json 的 Gemini:ApiKey 設定有效的 API Key。");
             }
 
-            var requestBody = CreateRequest(prompt);
+            var requestBody = CreateRequest(prompt, images ?? Array.Empty<GeminiImageInput>());
 
             using var request = new HttpRequestMessage(HttpMethod.Post, $"v1beta/models/{DefaultModel}:generateContent");
             request.Headers.Add("x-goog-api-key", options.ApiKey);
@@ -68,7 +71,7 @@ namespace DTree.Service
             var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
             if (!response.IsSuccessStatusCode)
             {
-                throw new InvalidOperationException($"Gemini API 呼叫失敗 ({(int)response.StatusCode} {response.ReasonPhrase})：{GetErrorMessage(responseBody)}");
+                throw new InvalidOperationException($"Gemini API 請求失敗 ({(int)response.StatusCode} {response.ReasonPhrase})：{GetErrorMessage(responseBody)}");
             }
 
             return GetResponseText(responseBody);
@@ -82,21 +85,22 @@ namespace DTree.Service
             }
         }
 
-        private GeminiRequest CreateRequest(string prompt)
+        private GeminiRequest CreateRequest(string prompt, IReadOnlyList<GeminiImageInput> images)
         {
             var systemInstruction = string.IsNullOrWhiteSpace(options.SystemInstruction)
                 ? null
-                : new GeminiContent(new[] { new GeminiPart(options.SystemInstruction.Trim()) });
+                : new GeminiContent(new[] { GeminiPart.FromText(options.SystemInstruction.Trim()) });
+
+            var parts = images
+                .Select(GeminiPart.FromImage)
+                .Append(GeminiPart.FromText(prompt))
+                .ToArray();
 
             return new GeminiRequest(
                 systemInstruction,
                 new[]
                 {
-                    new GeminiContent(
-                        new[]
-                        {
-                            new GeminiPart(prompt)
-                        })
+                    new GeminiContent(parts)
                 });
         }
 
@@ -110,7 +114,7 @@ namespace DTree.Service
 
             if (string.IsNullOrWhiteSpace(text))
             {
-                throw new InvalidOperationException("Gemini API 回傳內容中沒有可顯示的文字。");
+                throw new InvalidOperationException("Gemini API 回應中沒有可顯示的文字內容。");
             }
 
             return text;
@@ -120,7 +124,7 @@ namespace DTree.Service
         {
             if (string.IsNullOrWhiteSpace(responseBody))
             {
-                return "沒有錯誤內容。";
+                return "沒有回應內容。";
             }
 
             try
@@ -140,7 +144,24 @@ namespace DTree.Service
 
         private sealed record GeminiContent(GeminiPart[] Parts);
 
-        private sealed record GeminiPart(string? Text);
+        private sealed record GeminiPart(
+            string? Text,
+            [property: JsonPropertyName("inline_data")] GeminiInlineData? InlineData)
+        {
+            public static GeminiPart FromText(string text)
+            {
+                return new GeminiPart(text, null);
+            }
+
+            public static GeminiPart FromImage(GeminiImageInput image)
+            {
+                return new GeminiPart(null, new GeminiInlineData(image.MimeType, image.Base64Data));
+            }
+        }
+
+        private sealed record GeminiInlineData(
+            [property: JsonPropertyName("mime_type")] string MimeType,
+            string Data);
 
         private sealed record GeminiResponse(GeminiCandidate[]? Candidates);
 

@@ -1,4 +1,5 @@
 using System.Text;
+using DTree.Model;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -29,7 +30,7 @@ namespace DTree.Service
         {
             if (!File.Exists(filePath))
             {
-                throw new InvalidOperationException("找不到 appsettings.json，請確認設定檔已建立並複製到輸出目錄。");
+                throw new InvalidOperationException("找不到 appsettings.json，請確認設定檔已建立。");
             }
 
             var settings = JObject.Parse(File.ReadAllText(filePath));
@@ -40,19 +41,22 @@ namespace DTree.Service
             return new GeminiService(apiKey ?? string.Empty, systemInstruction ?? string.Empty);
         }
 
-        public async Task<string> GenerateContentAsync(string prompt, CancellationToken cancellationToken = default)
+        public async Task<string> GenerateContentAsync(
+            string prompt,
+            IReadOnlyList<GeminiImageInput>? images = null,
+            CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(prompt))
             {
-                throw new ArgumentException("請先輸入要傳送給 Gemini 的文字。", nameof(prompt));
+                throw new ArgumentException("請輸入要傳送給 Gemini 的文字。", nameof(prompt));
             }
 
             if (string.IsNullOrWhiteSpace(apiKey) || apiKey == ApiKeyPlaceholder)
             {
-                throw new InvalidOperationException("請先在 appsettings.json 的 Gemini:ApiKey 設定有效的 API Key。");
+                throw new InvalidOperationException("請在 appsettings.json 的 Gemini:ApiKey 設定有效的 API Key。");
             }
 
-            var payload = CreatePayload(prompt);
+            var payload = CreatePayload(prompt, images ?? Array.Empty<GeminiImageInput>());
 
             using var content = new StringContent(payload.ToString(Formatting.None), Encoding.UTF8, "application/json");
             using var request = new HttpRequestMessage(HttpMethod.Post, $"v1beta/models/{DefaultModel}:generateContent");
@@ -65,7 +69,7 @@ namespace DTree.Service
 
             if (!response.IsSuccessStatusCode)
             {
-                throw new InvalidOperationException($"Gemini API 呼叫失敗 ({(int)response.StatusCode} {response.ReasonPhrase})：{GetErrorMessage(responseBody)}");
+                throw new InvalidOperationException($"Gemini API 請求失敗 ({(int)response.StatusCode} {response.ReasonPhrase})：{GetErrorMessage(responseBody)}");
             }
 
             return GetResponseText(responseBody);
@@ -79,21 +83,34 @@ namespace DTree.Service
             }
         }
 
-        private JObject CreatePayload(string prompt)
+        private JObject CreatePayload(string prompt, IReadOnlyList<GeminiImageInput> images)
         {
+            var parts = new JArray();
+
+            foreach (var image in images)
+            {
+                parts.Add(new JObject
+                {
+                    ["inline_data"] = new JObject
+                    {
+                        ["mime_type"] = image.MimeType,
+                        ["data"] = image.Base64Data
+                    }
+                });
+            }
+
+            parts.Add(new JObject
+            {
+                ["text"] = prompt
+            });
+
             var payload = new JObject
             {
                 ["contents"] = new JArray
                 {
                     new JObject
                     {
-                        ["parts"] = new JArray
-                        {
-                            new JObject
-                            {
-                                ["text"] = prompt
-                            }
-                        }
+                        ["parts"] = parts
                     }
                 }
             };
@@ -127,7 +144,7 @@ namespace DTree.Service
 
             if (string.IsNullOrWhiteSpace(text))
             {
-                throw new InvalidOperationException("Gemini API 回傳內容中沒有可顯示的文字。");
+                throw new InvalidOperationException("Gemini API 回應中沒有可顯示的文字內容。");
             }
 
             return text;
@@ -137,7 +154,7 @@ namespace DTree.Service
         {
             if (string.IsNullOrWhiteSpace(responseBody))
             {
-                return "沒有錯誤內容。";
+                return "沒有回應內容。";
             }
 
             try
