@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <title>Mermaid Renderer</title>
     <script src="mermaid.min.js"></script>
+    <script src="chart.umd.min.js"></script>
     <style>
         body {
             margin: 0;
@@ -13,17 +14,28 @@
         }
         #graphDiv {
             width: 100%;
-            height: 100%;
+            min-height: 160px;
+        }
+        #chartContainer {
+            display: none;
+            height: 320px;
+            margin-top: 16px;
+            border-top: 1px solid #ddd;
+            padding-top: 16px;
         }
     </style>
 </head>
 <body>
     <div id="graphDiv" class="mermaid">
     </div>
+    <div id="chartContainer">
+        <canvas id="descendantChart"></canvas>
+    </div>
     <script>
         mermaid.initialize({ startOnLoad: false });
+        let descendantChart = null;
 
-        async function renderMermaid(code) {
+        async function renderMermaid(code, depth) {
             const element = document.getElementById('graphDiv');
             element.removeAttribute('data-processed');
             element.innerHTML = code;
@@ -31,9 +43,256 @@
                 await mermaid.run({
                     nodes: [element]
                 });
+                renderDescendantChart(code, depth);
             } catch (e) {
                 element.innerHTML = '<pre style="color:red">' + e.message + '</pre>';
+                hideDescendantChart();
             }
+        }
+
+        function renderDescendantChart(code, depth) {
+            const model = parseSupportedDiagram(code);
+            if (!model) {
+                hideDescendantChart();
+                return;
+            }
+
+            const nodes = getNodesAtDepth(model.root, depth);
+            const labels = [];
+            const values = [];
+            for (const node of nodes) {
+                labels.push(node.label);
+                values.push(countSubtreeNodes(node));
+            }
+
+            if (labels.length === 0) {
+                hideDescendantChart();
+                return;
+            }
+
+            const container = document.getElementById('chartContainer');
+            const canvas = document.getElementById('descendantChart');
+            container.style.display = 'block';
+
+            if (descendantChart) {
+                descendantChart.destroy();
+            }
+
+            descendantChart = new Chart(canvas, {
+                type: 'pie',
+                data: {
+                    labels,
+                    datasets: [{
+                        data: values,
+                        backgroundColor: [
+                            '#2f7ed8', '#0d9488', '#f59e0b', '#dc2626', '#7c3aed',
+                            '#16a34a', '#db2777', '#0891b2', '#ea580c', '#4b5563'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: context => `${context.label}: ${context.raw}`
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function hideDescendantChart() {
+            document.getElementById('chartContainer').style.display = 'none';
+            if (descendantChart) {
+                descendantChart.destroy();
+                descendantChart = null;
+            }
+        }
+
+        function parseSupportedDiagram(code) {
+            const lines = code.split(/\r?\n/);
+            const firstLine = lines.find(line => line.trim().length > 0);
+            if (!firstLine) {
+                return null;
+            }
+
+            const header = firstLine.trim().toLowerCase();
+            if (header.startsWith('mindmap')) {
+                return parseMindmap(lines);
+            }
+
+            if ((header.startsWith('graph ') || header.startsWith('flowchart ')) && code.includes('-->')) {
+                return parseFlowchart(lines);
+            }
+
+            return null;
+        }
+
+        function parseFlowchart(lines) {
+            const nodeMap = new Map();
+            const indegree = new Map();
+            let rootCandidate = null;
+
+            const getNode = token => {
+                const parsed = parseFlowNode(token);
+                if (!parsed.id) {
+                    return null;
+                }
+
+                if (!nodeMap.has(parsed.id)) {
+                    nodeMap.set(parsed.id, { id: parsed.id, label: parsed.label, children: [] });
+                    indegree.set(parsed.id, indegree.get(parsed.id) ?? 0);
+                    rootCandidate ??= parsed.id;
+                }
+
+                const node = nodeMap.get(parsed.id);
+                if (parsed.label && node.label === node.id) {
+                    node.label = parsed.label;
+                }
+                return node;
+            };
+
+            for (const line of lines) {
+                const content = line.split('%%')[0];
+                if (!content.includes('-->')) {
+                    continue;
+                }
+
+                const parts = content.split('-->');
+                for (let i = 0; i < parts.length - 1; i++) {
+                    const from = getNode(cleanFlowEndpoint(parts[i], true));
+                    const to = getNode(cleanFlowEndpoint(parts[i + 1], false));
+                    if (!from || !to || from.children.includes(to)) {
+                        continue;
+                    }
+
+                    from.children.push(to);
+                    indegree.set(to.id, (indegree.get(to.id) ?? 0) + 1);
+                }
+            }
+
+            if (nodeMap.size === 0) {
+                return null;
+            }
+
+            const rootId = [...nodeMap.keys()].find(id => (indegree.get(id) ?? 0) === 0) ?? rootCandidate;
+            return { root: nodeMap.get(rootId) };
+        }
+
+        function cleanFlowEndpoint(token, isLeftSide) {
+            let value = token.trim().replace(/;$/, '').trim();
+            if (isLeftSide && value.includes('--')) {
+                value = value.slice(0, value.indexOf('--')).trim();
+            }
+            return value;
+        }
+
+        function parseFlowNode(token) {
+            let value = token.trim().replace(/;$/, '').trim();
+            if (!value) {
+                return { id: '', label: '' };
+            }
+
+            const bracketMatch = value.match(/^([A-Za-z0-9_]+)\s*[\[\(\{]+(.+?)[\]\)\}]+$/);
+            if (bracketMatch) {
+                return { id: bracketMatch[1], label: stripQuotes(bracketMatch[2]) };
+            }
+
+            const idMatch = value.match(/^([A-Za-z0-9_]+)/);
+            const id = idMatch ? idMatch[1] : value;
+            return { id, label: id };
+        }
+
+        function parseMindmap(lines) {
+            const headerIndex = lines.findIndex(line => line.trim().toLowerCase().startsWith('mindmap'));
+            const stack = [];
+            let root = null;
+
+            for (const line of lines.slice(headerIndex + 1)) {
+                if (!line.trim() || line.trim().startsWith('%%')) {
+                    continue;
+                }
+
+                const indent = getIndent(line);
+                const label = parseMindmapLabel(line.trim());
+                const node = { label, children: [] };
+
+                while (stack.length > 0 && indent <= stack[stack.length - 1].indent) {
+                    stack.pop();
+                }
+
+                if (stack.length === 0) {
+                    root ??= node;
+                } else {
+                    stack[stack.length - 1].node.children.push(node);
+                }
+
+                stack.push({ indent, node });
+            }
+
+            return root ? { root } : null;
+        }
+
+        function parseMindmapLabel(value) {
+            return stripQuotes(value.replace(/^[\[\(\{]+/, '').replace(/[\]\)\}]+$/, '').trim());
+        }
+
+        function stripQuotes(value) {
+            return value.replace(/^["']|["']$/g, '').trim();
+        }
+
+        function getIndent(line) {
+            let count = 0;
+            for (const char of line) {
+                if (char === ' ') {
+                    count++;
+                } else if (char === '\t') {
+                    count += 4;
+                } else {
+                    break;
+                }
+            }
+            return count;
+        }
+
+        function getNodesAtDepth(root, targetDepth) {
+            const result = [];
+            const queue = [{ node: root, depth: 1 }];
+            const visited = new Set();
+
+            while (queue.length > 0) {
+                const current = queue.shift();
+                if (visited.has(current.node)) {
+                    continue;
+                }
+                visited.add(current.node);
+
+                if (current.depth === targetDepth) {
+                    result.push(current.node);
+                    continue;
+                }
+
+                for (const child of current.node.children) {
+                    queue.push({ node: child, depth: current.depth + 1 });
+                }
+            }
+
+            return result;
+        }
+
+        function countSubtreeNodes(node, visited = new Set()) {
+            if (visited.has(node)) {
+                return 0;
+            }
+
+            visited.add(node);
+            return 1 + node.children.reduce((sum, child) => sum + countSubtreeNodes(child, visited), 0);
         }
     </script>
 </body>

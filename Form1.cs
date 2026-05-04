@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace DTree
 {
     public partial class Form1 : Form
@@ -29,10 +31,21 @@ namespace DTree
 
         private async void richTextBox1_TextChanged(object sender, EventArgs e)
         {
+            await RenderCurrentDiagramAsync();
+        }
+
+        private async void depthNumericUpDown_ValueChanged(object sender, EventArgs e)
+        {
+            await RenderCurrentDiagramAsync();
+        }
+
+        private async Task RenderCurrentDiagramAsync()
+        {
             if (webView21.CoreWebView2 != null)
             {
-                string code = richTextBox1.Text.Replace("\"", "\\\"").Replace("\n", "\\n").Replace("\r", "");
-                await webView21.ExecuteScriptAsync($"renderMermaid(\"{code}\")");
+                string code = JsonSerializer.Serialize(richTextBox1.Text);
+                int depth = (int)depthNumericUpDown.Value;
+                await webView21.ExecuteScriptAsync($"renderMermaid({code}, {depth})");
             }
         }
     }
