@@ -1,4 +1,4 @@
-﻿namespace DTree
+namespace DTree
 {
     partial class Form1
     {
@@ -29,11 +29,19 @@
         private void InitializeComponent()
         {
             topPanel = new Panel();
+            zoomResetButton = new Button();
+            zoomOutButton = new Button();
+            zoomInButton = new Button();
+            sendAiButton = new Button();
+            aiComboBox = new ComboBox();
+            renderButton = new Button();
+            selectFolderButton = new Button();
             depthLabel = new Label();
             depthNumericUpDown = new NumericUpDown();
             splitContainer1 = new SplitContainer();
             richTextBox1 = new RichTextBox();
             webView21 = new Microsoft.Web.WebView2.WinForms.WebView2();
+            folderBrowserDialog1 = new FolderBrowserDialog();
             topPanel.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)depthNumericUpDown).BeginInit();
             ((System.ComponentModel.ISupportInitialize)splitContainer1).BeginInit();
@@ -45,6 +53,13 @@
             // 
             // topPanel
             // 
+            topPanel.Controls.Add(zoomResetButton);
+            topPanel.Controls.Add(zoomOutButton);
+            topPanel.Controls.Add(zoomInButton);
+            topPanel.Controls.Add(sendAiButton);
+            topPanel.Controls.Add(aiComboBox);
+            topPanel.Controls.Add(renderButton);
+            topPanel.Controls.Add(selectFolderButton);
             topPanel.Controls.Add(depthNumericUpDown);
             topPanel.Controls.Add(depthLabel);
             topPanel.Dock = DockStyle.Top;
@@ -52,6 +67,76 @@
             topPanel.Name = "topPanel";
             topPanel.Size = new Size(800, 34);
             topPanel.TabIndex = 0;
+            // 
+            // zoomResetButton
+            // 
+            zoomResetButton.Location = new Point(720, 5);
+            zoomResetButton.Name = "zoomResetButton";
+            zoomResetButton.Size = new Size(40, 24);
+            zoomResetButton.TabIndex = 8;
+            zoomResetButton.Text = "1:1";
+            zoomResetButton.UseVisualStyleBackColor = true;
+            zoomResetButton.Click += zoomResetButton_Click;
+            // 
+            // zoomOutButton
+            // 
+            zoomOutButton.Location = new Point(685, 5);
+            zoomOutButton.Name = "zoomOutButton";
+            zoomOutButton.Size = new Size(30, 24);
+            zoomOutButton.TabIndex = 7;
+            zoomOutButton.Text = "-";
+            zoomOutButton.UseVisualStyleBackColor = true;
+            zoomOutButton.Click += zoomOutButton_Click;
+            // 
+            // zoomInButton
+            // 
+            zoomInButton.Location = new Point(650, 5);
+            zoomInButton.Name = "zoomInButton";
+            zoomInButton.Size = new Size(30, 24);
+            zoomInButton.TabIndex = 6;
+            zoomInButton.Text = "+";
+            zoomInButton.UseVisualStyleBackColor = true;
+            zoomInButton.Click += zoomInButton_Click;
+            // 
+            // sendAiButton
+            // 
+            sendAiButton.Location = new Point(540, 5);
+            sendAiButton.Name = "sendAiButton";
+            sendAiButton.Size = new Size(100, 24);
+            sendAiButton.TabIndex = 5;
+            sendAiButton.Text = "傳送 AI 分析";
+            sendAiButton.UseVisualStyleBackColor = true;
+            sendAiButton.Click += sendAiButton_Click;
+            // 
+            // aiComboBox
+            // 
+            aiComboBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            aiComboBox.FormattingEnabled = true;
+            aiComboBox.Items.AddRange(new object[] { "流程圖", "心智圖" });
+            aiComboBox.Location = new Point(410, 6);
+            aiComboBox.Name = "aiComboBox";
+            aiComboBox.Size = new Size(120, 23);
+            aiComboBox.TabIndex = 4;
+            // 
+            // renderButton
+            // 
+            renderButton.Location = new Point(270, 5);
+            renderButton.Name = "renderButton";
+            renderButton.Size = new Size(100, 24);
+            renderButton.TabIndex = 3;
+            renderButton.Text = "手動繪製";
+            renderButton.UseVisualStyleBackColor = true;
+            renderButton.Click += renderButton_Click;
+            // 
+            // selectFolderButton
+            // 
+            selectFolderButton.Location = new Point(160, 5);
+            selectFolderButton.Name = "selectFolderButton";
+            selectFolderButton.Size = new Size(100, 24);
+            selectFolderButton.TabIndex = 2;
+            selectFolderButton.Text = "選擇資料夾";
+            selectFolderButton.UseVisualStyleBackColor = true;
+            selectFolderButton.Click += selectFolderButton_Click;
             // 
             // depthLabel
             // 
@@ -71,7 +156,6 @@
             depthNumericUpDown.Size = new Size(64, 23);
             depthNumericUpDown.TabIndex = 1;
             depthNumericUpDown.Value = new decimal(new int[] { 3, 0, 0, 0 });
-            depthNumericUpDown.ValueChanged += depthNumericUpDown_ValueChanged;
             // 
             // splitContainer1
             // 
@@ -98,7 +182,6 @@
             richTextBox1.Size = new Size(400, 416);
             richTextBox1.TabIndex = 0;
             richTextBox1.Text = "";
-            richTextBox1.TextChanged += richTextBox1_TextChanged;
             // 
             // webView21
             // 
@@ -116,16 +199,19 @@
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(800, 450);
+            ClientSize = new Size(1024, 768);
+            MinimumSize = new Size(800, 600);
             Controls.Add(splitContainer1);
             Controls.Add(topPanel);
             Name = "Form1";
-            Text = "Mermaid Live Editor";
+            Text = "DTree - Mermaid AI 視覺化工具";
             topPanel.ResumeLayout(false);
             topPanel.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)depthNumericUpDown).EndInit();
             splitContainer1.Panel1.ResumeLayout(false);
             splitContainer1.Panel2.ResumeLayout(false);
+            splitContainer1.Panel1MinSize = 200;
+            splitContainer1.Panel2MinSize = 200;
             ((System.ComponentModel.ISupportInitialize)splitContainer1).EndInit();
             splitContainer1.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)webView21).EndInit();
@@ -135,10 +221,18 @@
         #endregion
 
         private Panel topPanel;
+        private Button selectFolderButton;
+        private Button renderButton;
+        private ComboBox aiComboBox;
+        private Button sendAiButton;
+        private Button zoomInButton;
+        private Button zoomOutButton;
+        private Button zoomResetButton;
         private Label depthLabel;
         private NumericUpDown depthNumericUpDown;
         private SplitContainer splitContainer1;
         private RichTextBox richTextBox1;
         private Microsoft.Web.WebView2.WinForms.WebView2 webView21;
+        private FolderBrowserDialog folderBrowserDialog1;
     }
 }

@@ -1,13 +1,33 @@
 using System.Text.Json;
+using System.Collections.Generic;
+using System.Linq;
+using System.IO;
+using DTree.Service;
 
 namespace DTree
 {
     public partial class Form1 : Form
     {
+        private IGeminiService? geminiService;
+
         public Form1()
         {
             InitializeComponent();
             InitializeWebView();
+            InitializeGeminiService();
+            aiComboBox.SelectedIndex = 0;
+        }
+
+        private void InitializeGeminiService()
+        {
+            try
+            {
+                geminiService = GeminiSystemTextJsonService.FromAppSettings();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"初始化 AI 服務失敗: {ex.Message}");
+            }
         }
 
         private async void InitializeWebView()
@@ -29,14 +49,25 @@ namespace DTree
             richTextBox1.Text = "graph TD\n    A[Start] --> B{Is it working?}\n    B -- Yes --> C[Great!]\n    B -- No --> D[Check console]";
         }
 
-        private async void richTextBox1_TextChanged(object sender, EventArgs e)
+        private async void depthNumericUpDown_ValueChanged(object sender, EventArgs e)
         {
             await RenderCurrentDiagramAsync();
         }
 
-        private async void depthNumericUpDown_ValueChanged(object sender, EventArgs e)
+        private void zoomInButton_Click(object sender, EventArgs e)
         {
-            await RenderCurrentDiagramAsync();
+            webView21.ZoomFactor += 0.1;
+        }
+
+        private void zoomOutButton_Click(object sender, EventArgs e)
+        {
+            if (webView21.ZoomFactor > 0.2)
+                webView21.ZoomFactor -= 0.1;
+        }
+
+        private void zoomResetButton_Click(object sender, EventArgs e)
+        {
+            webView21.ZoomFactor = 1.0;
         }
 
         private async Task RenderCurrentDiagramAsync()
@@ -47,6 +78,99 @@ namespace DTree
                 int depth = (int)depthNumericUpDown.Value;
                 await webView21.ExecuteScriptAsync($"renderMermaid({code}, {depth})");
             }
+        }
+
+        private async void renderButton_Click(object sender, EventArgs e)
+        {
+            await RenderCurrentDiagramAsync();
+        }
+
+        private async void sendAiButton_Click(object sender, EventArgs e)
+        {
+            if (geminiService == null)
+            {
+                MessageBox.Show("AI 服務尚未初始化。");
+                return;
+            }
+
+            string diagramType = aiComboBox.SelectedItem?.ToString() ?? "流程圖";
+            string content = richTextBox1.Text;
+
+            if (string.IsNullOrWhiteSpace(content))
+            {
+                MessageBox.Show("請先輸入內容或選擇資料夾產生結構。");
+                return;
+            }
+
+            string prompt = $"請協助製作{diagramType}圖示語法並回傳,內容如下:{content}";
+
+            sendAiButton.Enabled = false;
+            try
+            {
+                string result = await geminiService.GenerateContentAsync(prompt);
+                
+                // 移除 AI 回應中可能包含的 Markdown 語法標記 (如 ```mermaid ... ```)
+                result = CleanMermaidResult(result);
+                
+                richTextBox1.Text = result;
+                await RenderCurrentDiagramAsync();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"AI 分析失敗: {ex.Message}");
+            }
+            finally
+            {
+                sendAiButton.Enabled = true;
+            }
+        }
+
+        private string CleanMermaidResult(string result)
+        {
+            if (string.IsNullOrWhiteSpace(result)) return result;
+
+            // 移除 ```mermaid 和 ``` 標記
+            var lines = result.Split('\n');
+            var filteredLines = lines
+                .Where(line => !line.Trim().StartsWith("```"))
+                .ToArray();
+
+            return string.Join("\n", filteredLines).Trim();
+        }
+
+        private void selectFolderButton_Click(object sender, EventArgs e)
+        {
+            if (folderBrowserDialog1.ShowDialog() == DialogResult.OK)
+            {
+                try
+                {
+                    var structure = GetDirectoryStructure(folderBrowserDialog1.SelectedPath);
+                    var options = new JsonSerializerOptions { WriteIndented = true };
+                    richTextBox1.Text = JsonSerializer.Serialize(structure, options);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"掃描資料夾時發生錯誤: {ex.Message}");
+                }
+            }
+        }
+
+        private object GetDirectoryStructure(string path)
+        {
+            var directoryInfo = new DirectoryInfo(path);
+            var result = new Dictionary<string, object>();
+
+            // 檔案放入名為 "files" 的陣列
+            var files = directoryInfo.GetFiles().Select(f => f.Name).ToArray();
+            result["files"] = files;
+
+            // 子資料夾作為物件
+            foreach (var subDir in directoryInfo.GetDirectories())
+            {
+                result[subDir.Name] = GetDirectoryStructure(subDir.FullName);
+            }
+
+            return result;
         }
     }
 }
