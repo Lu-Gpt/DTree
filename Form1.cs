@@ -85,6 +85,118 @@ namespace DTree
             await RenderCurrentDiagramAsync();
         }
 
+        private async void offlineRenderButton_Click(object sender, EventArgs e)
+        {
+            string json = richTextBox1.Text;
+            if (string.IsNullOrWhiteSpace(json))
+            {
+                MessageBox.Show("請先選擇資料夾或輸入 JSON 資料。");
+                return;
+            }
+
+            string type = aiComboBox.SelectedItem?.ToString() ?? "流程圖";
+            string mermaidCode = ConvertJsonToMermaid(json, type);
+            
+            if (!string.IsNullOrEmpty(mermaidCode))
+            {
+                richTextBox1.Text = mermaidCode;
+                await RenderCurrentDiagramAsync();
+                statusLabel.Text = $"本地轉換完成 ({type})";
+            }
+        }
+
+        private string ConvertJsonToMermaid(string json, string type)
+        {
+            try
+            {
+                var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+                var data = JsonSerializer.Deserialize<Dictionary<string, object>>(json, options);
+                if (data == null) return "";
+
+                System.Text.StringBuilder sb = new System.Text.StringBuilder();
+                if (type == "心智圖")
+                {
+                    sb.AppendLine("mindmap");
+                    sb.AppendLine("  root");
+                    AppendMindmapNodes(sb, data, 2);
+                }
+                else
+                {
+                    sb.AppendLine("graph TD");
+                    AppendFlowchartNodes(sb, "root", data);
+                }
+                return sb.ToString();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"JSON 轉換失敗: {ex.Message}");
+                return "";
+            }
+        }
+
+        private void AppendMindmapNodes(System.Text.StringBuilder sb, Dictionary<string, object> data, int indent)
+        {
+            string space = new string(' ', indent * 2);
+
+            // 處理檔案
+            if (data.ContainsKey("files") && data["files"] is JsonElement filesElement && filesElement.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var file in filesElement.EnumerateArray())
+                {
+                    sb.AppendLine($"{space}[\"{file.GetString()}\"]");
+                }
+            }
+
+            // 處理子資料夾
+            foreach (var kvp in data)
+            {
+                if (kvp.Key == "files") continue;
+                
+                sb.AppendLine($"{space}{kvp.Key}");
+                if (kvp.Value is JsonElement subDirElement && subDirElement.ValueKind == JsonValueKind.Object)
+                {
+                    var subDirData = JsonSerializer.Deserialize<Dictionary<string, object>>(subDirElement.GetRawText());
+                    if (subDirData != null)
+                    {
+                        AppendMindmapNodes(sb, subDirData, indent + 1);
+                    }
+                }
+            }
+        }
+
+        private void AppendFlowchartNodes(System.Text.StringBuilder sb, string parentId, Dictionary<string, object> data)
+        {
+            // 處理檔案
+            if (data.ContainsKey("files") && data["files"] is JsonElement filesElement && filesElement.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var file in filesElement.EnumerateArray())
+                {
+                    string fileName = file.GetString() ?? "";
+                    string fileId = Guid.NewGuid().ToString("N").Substring(0, 8);
+                    sb.AppendLine($"    {parentId} --> {fileId}[\"{fileName}\"]");
+                }
+            }
+
+            // 處理子資料夾
+            foreach (var kvp in data)
+            {
+                if (kvp.Key == "files") continue;
+
+                string subDirName = kvp.Key;
+                string subDirId = Guid.NewGuid().ToString("N").Substring(0, 8);
+                sb.AppendLine($"    {parentId} --> {subDirId}([{subDirName}])");
+
+                if (kvp.Value is JsonElement subDirElement && subDirElement.ValueKind == JsonValueKind.Object)
+                {
+                    var subDirData = JsonSerializer.Deserialize<Dictionary<string, object>>(subDirElement.GetRawText());
+                    if (subDirData != null)
+                    {
+                        AppendFlowchartNodes(sb, subDirId, subDirData);
+                    }
+                }
+            }
+        }
+
         private async void sendAiButton_Click(object sender, EventArgs e)
         {
             if (geminiService == null)

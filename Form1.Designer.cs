@@ -35,6 +35,7 @@ namespace DTree
             sendAiButton = new Button();
             aiComboBox = new ComboBox();
             renderButton = new Button();
+            offlineRenderButton = new Button();
             selectFolderButton = new Button();
             depthNumericUpDown = new NumericUpDown();
             depthLabel = new Label();
@@ -62,6 +63,7 @@ namespace DTree
             topPanel.Controls.Add(zoomInButton);
             topPanel.Controls.Add(sendAiButton);
             topPanel.Controls.Add(aiComboBox);
+            topPanel.Controls.Add(offlineRenderButton);
             topPanel.Controls.Add(renderButton);
             topPanel.Controls.Add(selectFolderButton);
             topPanel.Controls.Add(depthNumericUpDown);
@@ -74,40 +76,40 @@ namespace DTree
             // 
             // zoomResetButton
             // 
-            zoomResetButton.Location = new Point(720, 5);
+            zoomResetButton.Location = new Point(780, 5);
             zoomResetButton.Name = "zoomResetButton";
             zoomResetButton.Size = new Size(40, 24);
-            zoomResetButton.TabIndex = 8;
+            zoomResetButton.TabIndex = 9;
             zoomResetButton.Text = "1:1";
             zoomResetButton.UseVisualStyleBackColor = true;
             zoomResetButton.Click += zoomResetButton_Click;
             // 
             // zoomOutButton
             // 
-            zoomOutButton.Location = new Point(685, 5);
+            zoomOutButton.Location = new Point(745, 5);
             zoomOutButton.Name = "zoomOutButton";
             zoomOutButton.Size = new Size(30, 24);
-            zoomOutButton.TabIndex = 7;
+            zoomOutButton.TabIndex = 8;
             zoomOutButton.Text = "-";
             zoomOutButton.UseVisualStyleBackColor = true;
             zoomOutButton.Click += zoomOutButton_Click;
             // 
             // zoomInButton
             // 
-            zoomInButton.Location = new Point(650, 5);
+            zoomInButton.Location = new Point(710, 5);
             zoomInButton.Name = "zoomInButton";
             zoomInButton.Size = new Size(30, 24);
-            zoomInButton.TabIndex = 6;
+            zoomInButton.TabIndex = 7;
             zoomInButton.Text = "+";
             zoomInButton.UseVisualStyleBackColor = true;
             zoomInButton.Click += zoomInButton_Click;
             // 
             // sendAiButton
             // 
-            sendAiButton.Location = new Point(540, 5);
+            sendAiButton.Location = new Point(600, 5);
             sendAiButton.Name = "sendAiButton";
             sendAiButton.Size = new Size(100, 24);
-            sendAiButton.TabIndex = 5;
+            sendAiButton.TabIndex = 6;
             sendAiButton.Text = "傳送 AI 分析";
             sendAiButton.UseVisualStyleBackColor = true;
             sendAiButton.Click += sendAiButton_Click;
@@ -117,10 +119,10 @@ namespace DTree
             aiComboBox.DropDownStyle = ComboBoxStyle.DropDownList;
             aiComboBox.FormattingEnabled = true;
             aiComboBox.Items.AddRange(new object[] { "流程圖", "心智圖" });
-            aiComboBox.Location = new Point(410, 6);
+            aiComboBox.Location = new Point(475, 6);
             aiComboBox.Name = "aiComboBox";
             aiComboBox.Size = new Size(120, 23);
-            aiComboBox.TabIndex = 4;
+            aiComboBox.TabIndex = 5;
             // 
             // renderButton
             // 
@@ -131,6 +133,16 @@ namespace DTree
             renderButton.Text = "手動繪製";
             renderButton.UseVisualStyleBackColor = true;
             renderButton.Click += renderButton_Click;
+            // 
+            // offlineRenderButton
+            // 
+            offlineRenderButton.Location = new Point(375, 5);
+            offlineRenderButton.Name = "offlineRenderButton";
+            offlineRenderButton.Size = new Size(95, 24);
+            offlineRenderButton.TabIndex = 4;
+            offlineRenderButton.Text = "本地轉圖";
+            offlineRenderButton.UseVisualStyleBackColor = true;
+            offlineRenderButton.Click += offlineRenderButton_Click;
             // 
             // selectFolderButton
             // 
@@ -252,6 +264,7 @@ namespace DTree
         private Panel topPanel;
         private Button selectFolderButton;
         private Button renderButton;
+        private Button offlineRenderButton;
         private ComboBox aiComboBox;
         private Button sendAiButton;
         private Button zoomInButton;
