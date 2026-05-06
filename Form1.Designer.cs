@@ -36,11 +36,14 @@ namespace DTree
             aiComboBox = new ComboBox();
             renderButton = new Button();
             selectFolderButton = new Button();
-            depthLabel = new Label();
             depthNumericUpDown = new NumericUpDown();
+            depthLabel = new Label();
             splitContainer1 = new SplitContainer();
             richTextBox1 = new RichTextBox();
             webView21 = new Microsoft.Web.WebView2.WinForms.WebView2();
+            statusStrip1 = new StatusStrip();
+            statusLabel = new ToolStripStatusLabel();
+            statusProgressBar = new ToolStripProgressBar();
             folderBrowserDialog1 = new FolderBrowserDialog();
             topPanel.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)depthNumericUpDown).BeginInit();
@@ -49,6 +52,7 @@ namespace DTree
             splitContainer1.Panel2.SuspendLayout();
             splitContainer1.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)webView21).BeginInit();
+            statusStrip1.SuspendLayout();
             SuspendLayout();
             // 
             // topPanel
@@ -65,7 +69,7 @@ namespace DTree
             topPanel.Dock = DockStyle.Top;
             topPanel.Location = new Point(0, 0);
             topPanel.Name = "topPanel";
-            topPanel.Size = new Size(800, 34);
+            topPanel.Size = new Size(1024, 34);
             topPanel.TabIndex = 0;
             // 
             // zoomResetButton
@@ -138,15 +142,6 @@ namespace DTree
             selectFolderButton.UseVisualStyleBackColor = true;
             selectFolderButton.Click += selectFolderButton_Click;
             // 
-            // depthLabel
-            // 
-            depthLabel.AutoSize = true;
-            depthLabel.Location = new Point(12, 9);
-            depthLabel.Name = "depthLabel";
-            depthLabel.Size = new Size(55, 15);
-            depthLabel.TabIndex = 0;
-            depthLabel.Text = "圖表層數";
-            // 
             // depthNumericUpDown
             // 
             depthNumericUpDown.Location = new Point(73, 6);
@@ -157,6 +152,15 @@ namespace DTree
             depthNumericUpDown.TabIndex = 1;
             depthNumericUpDown.Value = new decimal(new int[] { 3, 0, 0, 0 });
             // 
+            // depthLabel
+            // 
+            depthLabel.AutoSize = true;
+            depthLabel.Location = new Point(12, 9);
+            depthLabel.Name = "depthLabel";
+            depthLabel.Size = new Size(55, 15);
+            depthLabel.TabIndex = 0;
+            depthLabel.Text = "圖表層數";
+            // 
             // splitContainer1
             // 
             splitContainer1.Dock = DockStyle.Fill;
@@ -166,11 +170,13 @@ namespace DTree
             // splitContainer1.Panel1
             // 
             splitContainer1.Panel1.Controls.Add(richTextBox1);
+            splitContainer1.Panel1MinSize = 200;
             // 
             // splitContainer1.Panel2
             // 
             splitContainer1.Panel2.Controls.Add(webView21);
-            splitContainer1.Size = new Size(800, 416);
+            splitContainer1.Panel2MinSize = 200;
+            splitContainer1.Size = new Size(1024, 712);
             splitContainer1.SplitterDistance = 400;
             splitContainer1.TabIndex = 1;
             // 
@@ -179,7 +185,7 @@ namespace DTree
             richTextBox1.Dock = DockStyle.Fill;
             richTextBox1.Location = new Point(0, 0);
             richTextBox1.Name = "richTextBox1";
-            richTextBox1.Size = new Size(400, 416);
+            richTextBox1.Size = new Size(400, 712);
             richTextBox1.TabIndex = 0;
             richTextBox1.Text = "";
             // 
@@ -191,18 +197,40 @@ namespace DTree
             webView21.Dock = DockStyle.Fill;
             webView21.Location = new Point(0, 0);
             webView21.Name = "webView21";
-            webView21.Size = new Size(396, 416);
+            webView21.Size = new Size(620, 712);
             webView21.TabIndex = 0;
             webView21.ZoomFactor = 1D;
+            // 
+            // statusStrip1
+            // 
+            statusStrip1.Items.AddRange(new ToolStripItem[] { statusLabel, statusProgressBar });
+            statusStrip1.Location = new Point(0, 746);
+            statusStrip1.Name = "statusStrip1";
+            statusStrip1.Size = new Size(1024, 22);
+            statusStrip1.TabIndex = 2;
+            statusStrip1.Text = "statusStrip1";
+            // 
+            // statusLabel
+            // 
+            statusLabel.Name = "statusLabel";
+            statusLabel.Size = new Size(31, 17);
+            statusLabel.Text = "就緒";
+            // 
+            // statusProgressBar
+            // 
+            statusProgressBar.Name = "statusProgressBar";
+            statusProgressBar.Size = new Size(100, 16);
+            statusProgressBar.Visible = false;
             // 
             // Form1
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(1024, 768);
-            MinimumSize = new Size(800, 600);
             Controls.Add(splitContainer1);
             Controls.Add(topPanel);
+            Controls.Add(statusStrip1);
+            MinimumSize = new Size(800, 600);
             Name = "Form1";
             Text = "DTree - Mermaid AI 視覺化工具";
             topPanel.ResumeLayout(false);
@@ -210,12 +238,13 @@ namespace DTree
             ((System.ComponentModel.ISupportInitialize)depthNumericUpDown).EndInit();
             splitContainer1.Panel1.ResumeLayout(false);
             splitContainer1.Panel2.ResumeLayout(false);
-            splitContainer1.Panel1MinSize = 200;
-            splitContainer1.Panel2MinSize = 200;
             ((System.ComponentModel.ISupportInitialize)splitContainer1).EndInit();
             splitContainer1.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)webView21).EndInit();
+            statusStrip1.ResumeLayout(false);
+            statusStrip1.PerformLayout();
             ResumeLayout(false);
+            PerformLayout();
         }
 
         #endregion
@@ -233,6 +262,9 @@ namespace DTree
         private SplitContainer splitContainer1;
         private RichTextBox richTextBox1;
         private Microsoft.Web.WebView2.WinForms.WebView2 webView21;
+        private StatusStrip statusStrip1;
+        private ToolStripStatusLabel statusLabel;
+        private ToolStripProgressBar statusProgressBar;
         private FolderBrowserDialog folderBrowserDialog1;
     }
 }

@@ -105,23 +105,34 @@ namespace DTree
             string prompt = $"請協助製作{diagramType}圖示語法並回傳,內容如下:{content}";
 
             sendAiButton.Enabled = false;
+            statusLabel.Text = "AI 正在分析中，請稍候...";
+            statusProgressBar.Visible = true;
+            statusProgressBar.Style = ProgressBarStyle.Marquee;
+            Cursor = Cursors.WaitCursor;
+
             try
             {
                 string result = await geminiService.GenerateContentAsync(prompt);
                 
+                statusLabel.Text = "正在處理 AI 回應...";
                 // 移除 AI 回應中可能包含的 Markdown 語法標記 (如 ```mermaid ... ```)
                 result = CleanMermaidResult(result);
                 
                 richTextBox1.Text = result;
+                statusLabel.Text = "正在渲染圖表...";
                 await RenderCurrentDiagramAsync();
+                statusLabel.Text = "分析完成";
             }
             catch (Exception ex)
             {
+                statusLabel.Text = "分析失敗";
                 MessageBox.Show($"AI 分析失敗: {ex.Message}");
             }
             finally
             {
                 sendAiButton.Enabled = true;
+                statusProgressBar.Visible = false;
+                Cursor = Cursors.Default;
             }
         }
 
