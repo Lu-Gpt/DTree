@@ -5,6 +5,9 @@ using Newtonsoft.Json.Linq;
 
 namespace DTree.Service
 {
+    /// <summary>
+    /// 使用 Newtonsoft.Json 實作的 Gemini API 服務 (舊版實作，建議優先使用 GeminiSystemTextJsonService)。
+    /// </summary>
     public sealed class GeminiService : IGeminiService
     {
         private const string DefaultModel = "gemini-flash-latest";
@@ -15,6 +18,12 @@ namespace DTree.Service
         private readonly string systemInstruction;
         private readonly bool disposeHttpClient;
 
+        /// <summary>
+        /// 初始化 <see cref="GeminiService"/> 類別的新執行個體。
+        /// </summary>
+        /// <param name="apiKey">Gemini API 金鑰。</param>
+        /// <param name="systemInstruction">系統指示詞。</param>
+        /// <param name="httpClient">選用的 HttpClient。</param>
         public GeminiService(string apiKey, string systemInstruction = "", HttpClient? httpClient = null)
         {
             this.apiKey = apiKey?.Trim() ?? string.Empty;
@@ -26,6 +35,11 @@ namespace DTree.Service
             disposeHttpClient = httpClient is null;
         }
 
+        /// <summary>
+        /// 從應用程式設定檔建立服務執行個體。
+        /// </summary>
+        /// <param name="filePath">設定檔路徑。</param>
+        /// <returns>初始化完成的 <see cref="GeminiService"/>。</returns>
         public static GeminiService FromAppSettings(string filePath = "appsettings.json")
         {
             if (!File.Exists(filePath))
@@ -41,6 +55,7 @@ namespace DTree.Service
             return new GeminiService(apiKey ?? string.Empty, systemInstruction ?? string.Empty);
         }
 
+        /// <inheritdoc/>
         public async Task<string> GenerateContentAsync(
             string prompt,
             IReadOnlyList<GeminiImageInput>? images = null,
@@ -75,6 +90,7 @@ namespace DTree.Service
             return GetResponseText(responseBody);
         }
 
+        /// <inheritdoc/>
         public void Dispose()
         {
             if (disposeHttpClient)

@@ -28,10 +28,15 @@ namespace DTree
         /// </summary>
         private void InitializeComponent()
         {
+            components = new System.ComponentModel.Container();
             topPanel = new Panel();
             zoomResetButton = new Button();
             zoomOutButton = new Button();
             zoomInButton = new Button();
+            saveImageButton = new Button();
+            copyButton = new Button();
+            themeComboBox = new ComboBox();
+            cancelAiButton = new Button();
             sendAiButton = new Button();
             aiComboBox = new ComboBox();
             renderButton = new Button();
@@ -46,6 +51,7 @@ namespace DTree
             statusLabel = new ToolStripStatusLabel();
             statusProgressBar = new ToolStripProgressBar();
             folderBrowserDialog1 = new FolderBrowserDialog();
+            autoRenderTimer = new System.Windows.Forms.Timer(components);
             topPanel.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)depthNumericUpDown).BeginInit();
             ((System.ComponentModel.ISupportInitialize)splitContainer1).BeginInit();
@@ -61,6 +67,10 @@ namespace DTree
             topPanel.Controls.Add(zoomResetButton);
             topPanel.Controls.Add(zoomOutButton);
             topPanel.Controls.Add(zoomInButton);
+            topPanel.Controls.Add(saveImageButton);
+            topPanel.Controls.Add(copyButton);
+            topPanel.Controls.Add(themeComboBox);
+            topPanel.Controls.Add(cancelAiButton);
             topPanel.Controls.Add(sendAiButton);
             topPanel.Controls.Add(aiComboBox);
             topPanel.Controls.Add(offlineRenderButton);
@@ -71,12 +81,12 @@ namespace DTree
             topPanel.Dock = DockStyle.Top;
             topPanel.Location = new Point(0, 0);
             topPanel.Name = "topPanel";
-            topPanel.Size = new Size(1024, 34);
+            topPanel.Size = new Size(1100, 34);
             topPanel.TabIndex = 0;
             // 
             // zoomResetButton
             // 
-            zoomResetButton.Location = new Point(780, 5);
+            zoomResetButton.Location = new Point(0, 0);
             zoomResetButton.Name = "zoomResetButton";
             zoomResetButton.Size = new Size(40, 24);
             zoomResetButton.TabIndex = 9;
@@ -86,7 +96,7 @@ namespace DTree
             // 
             // zoomOutButton
             // 
-            zoomOutButton.Location = new Point(745, 5);
+            zoomOutButton.Location = new Point(0, 0);
             zoomOutButton.Name = "zoomOutButton";
             zoomOutButton.Size = new Size(30, 24);
             zoomOutButton.TabIndex = 8;
@@ -96,13 +106,55 @@ namespace DTree
             // 
             // zoomInButton
             // 
-            zoomInButton.Location = new Point(710, 5);
+            zoomInButton.Location = new Point(0, 0);
             zoomInButton.Name = "zoomInButton";
             zoomInButton.Size = new Size(30, 24);
             zoomInButton.TabIndex = 7;
             zoomInButton.Text = "+";
             zoomInButton.UseVisualStyleBackColor = true;
             zoomInButton.Click += zoomInButton_Click;
+            // 
+            // saveImageButton
+            // 
+            saveImageButton.Location = new Point(0, 0);
+            saveImageButton.Name = "saveImageButton";
+            saveImageButton.Size = new Size(40, 24);
+            saveImageButton.TabIndex = 13;
+            saveImageButton.Text = "🖼️";
+            saveImageButton.UseVisualStyleBackColor = true;
+            saveImageButton.Click += saveImageButton_Click;
+            // 
+            // copyButton
+            // 
+            copyButton.Location = new Point(0, 0);
+            copyButton.Name = "copyButton";
+            copyButton.Size = new Size(40, 24);
+            copyButton.TabIndex = 12;
+            copyButton.Text = "📄";
+            copyButton.UseVisualStyleBackColor = true;
+            copyButton.Click += copyButton_Click;
+            // 
+            // themeComboBox
+            // 
+            themeComboBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            themeComboBox.FormattingEnabled = true;
+            themeComboBox.Items.AddRange(new object[] { "dark", "default", "forest", "neutral" });
+            themeComboBox.Location = new Point(0, 0);
+            themeComboBox.Name = "themeComboBox";
+            themeComboBox.Size = new Size(80, 23);
+            themeComboBox.TabIndex = 11;
+            themeComboBox.SelectedIndexChanged += themeComboBox_SelectedIndexChanged;
+            // 
+            // cancelAiButton
+            // 
+            cancelAiButton.Location = new Point(0, 0);
+            cancelAiButton.Name = "cancelAiButton";
+            cancelAiButton.Size = new Size(75, 23);
+            cancelAiButton.TabIndex = 10;
+            cancelAiButton.Text = "取消";
+            cancelAiButton.UseVisualStyleBackColor = true;
+            cancelAiButton.Visible = false;
+            cancelAiButton.Click += cancelAiButton_Click;
             // 
             // sendAiButton
             // 
@@ -163,6 +215,7 @@ namespace DTree
             depthNumericUpDown.Size = new Size(64, 23);
             depthNumericUpDown.TabIndex = 1;
             depthNumericUpDown.Value = new decimal(new int[] { 3, 0, 0, 0 });
+            depthNumericUpDown.ValueChanged += depthNumericUpDown_ValueChanged;
             // 
             // depthLabel
             // 
@@ -188,7 +241,7 @@ namespace DTree
             // 
             splitContainer1.Panel2.Controls.Add(webView21);
             splitContainer1.Panel2MinSize = 200;
-            splitContainer1.Size = new Size(1024, 712);
+            splitContainer1.Size = new Size(1100, 712);
             splitContainer1.SplitterDistance = 400;
             splitContainer1.TabIndex = 1;
             // 
@@ -200,6 +253,7 @@ namespace DTree
             richTextBox1.Size = new Size(400, 712);
             richTextBox1.TabIndex = 0;
             richTextBox1.Text = "";
+            richTextBox1.TextChanged += richTextBox1_TextChanged;
             // 
             // webView21
             // 
@@ -209,7 +263,7 @@ namespace DTree
             webView21.Dock = DockStyle.Fill;
             webView21.Location = new Point(0, 0);
             webView21.Name = "webView21";
-            webView21.Size = new Size(620, 712);
+            webView21.Size = new Size(696, 712);
             webView21.TabIndex = 0;
             webView21.ZoomFactor = 1D;
             // 
@@ -218,7 +272,7 @@ namespace DTree
             statusStrip1.Items.AddRange(new ToolStripItem[] { statusLabel, statusProgressBar });
             statusStrip1.Location = new Point(0, 746);
             statusStrip1.Name = "statusStrip1";
-            statusStrip1.Size = new Size(1024, 22);
+            statusStrip1.Size = new Size(1100, 22);
             statusStrip1.TabIndex = 2;
             statusStrip1.Text = "statusStrip1";
             // 
@@ -234,11 +288,16 @@ namespace DTree
             statusProgressBar.Size = new Size(100, 16);
             statusProgressBar.Visible = false;
             // 
+            // autoRenderTimer
+            // 
+            autoRenderTimer.Interval = 800;
+            autoRenderTimer.Tick += autoRenderTimer_Tick;
+            // 
             // Form1
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(1024, 768);
+            ClientSize = new Size(1100, 768);
             Controls.Add(splitContainer1);
             Controls.Add(topPanel);
             Controls.Add(statusStrip1);
@@ -267,6 +326,7 @@ namespace DTree
         private Button offlineRenderButton;
         private ComboBox aiComboBox;
         private Button sendAiButton;
+        private Button cancelAiButton;
         private Button zoomInButton;
         private Button zoomOutButton;
         private Button zoomResetButton;
@@ -279,5 +339,9 @@ namespace DTree
         private ToolStripStatusLabel statusLabel;
         private ToolStripProgressBar statusProgressBar;
         private FolderBrowserDialog folderBrowserDialog1;
+        private ComboBox themeComboBox;
+        private Button copyButton;
+        private Button saveImageButton;
+        private System.Windows.Forms.Timer autoRenderTimer;
     }
 }

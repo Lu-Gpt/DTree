@@ -8,9 +8,11 @@
     <style>
         body {
             margin: 0;
-            padding: 10px;
+            padding: 20px;
             overflow: auto;
-            background-color: white;
+            background-color: #252526;
+            color: #E1E1E1;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
         #graphDiv {
             width: fit-content;
@@ -19,10 +21,10 @@
         }
         #chartContainer {
             display: none;
-            height: 320px;
-            margin-top: 16px;
-            border-top: 1px solid #ddd;
-            padding-top: 16px;
+            height: 350px;
+            margin-top: 24px;
+            border-top: 1px solid #3E3E42;
+            padding-top: 24px;
         }
     </style>
 </head>
@@ -33,28 +35,81 @@
         <canvas id="descendantChart"></canvas>
     </div>
     <script>
-        mermaid.initialize({ 
-            startOnLoad: false,
-            securityLevel: 'loose',
-            theme: 'default',
-            maxEdges: 2000,
-            flowchart: { useMaxWidth: false },
-            sequence: { useMaxWidth: false },
-            gantt: { useMaxWidth: false },
-            journey: { useMaxWidth: false },
-            timeline: { useMaxWidth: false },
-            class: { useMaxWidth: false },
-            state: { useMaxWidth: false },
-            er: { useMaxWidth: false },
-            pie: { useMaxWidth: false },
-            quadrantChart: { useMaxWidth: false },
-            xyChart: { useMaxWidth: false },
-            mindmap: { useMaxWidth: false },
-            architecture: { useMaxWidth: false }
-        });
+        let currentTheme = 'dark';
+        
+        // Ensure functions are global
+        window.initMermaid = function(theme) {
+            if (typeof mermaid === 'undefined') {
+                console.error('Mermaid library not loaded');
+                return;
+            }
+            mermaid.initialize({ 
+                startOnLoad: false,
+                securityLevel: 'loose',
+                theme: theme,
+                maxEdges: 2000,
+                flowchart: { useMaxWidth: false },
+                sequence: { useMaxWidth: false },
+                gantt: { useMaxWidth: false },
+                journey: { useMaxWidth: false },
+                timeline: { useMaxWidth: false },
+                class: { useMaxWidth: false },
+                state: { useMaxWidth: false },
+                er: { useMaxWidth: false },
+                pie: { useMaxWidth: false },
+                quadrantChart: { useMaxWidth: false },
+                xyChart: { useMaxWidth: false },
+                mindmap: { useMaxWidth: false },
+                architecture: { useMaxWidth: false }
+            });
+        };
+
+        window.changeTheme = function(theme) {
+            try {
+                currentTheme = theme;
+                window.initMermaid(theme);
+                if (theme === 'default' || theme === 'neutral') {
+                    document.body.style.backgroundColor = '#f4f4f4';
+                    document.body.style.color = '#333';
+                } else {
+                    document.body.style.backgroundColor = '#252526';
+                    document.body.style.color = '#E1E1E1';
+                }
+                return true;
+            } catch (e) {
+                console.error('Failed to change theme:', e);
+                return false;
+            }
+        };
+
+        window.exportAsSVG = async function() {
+            try {
+                const svgElement = document.querySelector('#graphDiv svg');
+                if (!svgElement) return false;
+                
+                const svgData = new XMLSerializer().serializeToString(svgElement);
+                const blob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `dtree_export_${new Date().getTime()}.svg`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                return true;
+            } catch (e) {
+                console.error('Export failed:', e);
+                return false;
+            }
+        };
+
+        // Initial call
+        window.initMermaid(currentTheme);
+
         let descendantChart = null;
 
-        async function renderMermaid(code, depth) {
+        window.renderMermaid = async function(code, depth) {
             const element = document.getElementById('graphDiv');
             element.removeAttribute('data-processed');
             element.innerHTML = code;
@@ -64,7 +119,7 @@
                 });
                 renderDescendantChart(code, depth);
             } catch (e) {
-                element.innerHTML = '<pre style="color:red">' + e.message + '</pre>';
+                element.innerHTML = '<pre style="color:#F44747; background:#2D2D30; padding:10px; border-radius:4px;">' + e.message + '</pre>';
                 hideDescendantChart();
             }
         }
@@ -97,6 +152,10 @@
                 descendantChart.destroy();
             }
 
+            // Chart.js Default Font Color for Dark Mode
+            Chart.defaults.color = '#E1E1E1';
+            Chart.defaults.borderColor = '#3E3E42';
+
             descendantChart = new Chart(canvas, {
                 type: 'pie',
                 data: {
@@ -106,7 +165,9 @@
                         backgroundColor: [
                             '#2f7ed8', '#0d9488', '#f59e0b', '#dc2626', '#7c3aed',
                             '#16a34a', '#db2777', '#0891b2', '#ea580c', '#4b5563'
-                        ]
+                        ],
+                        borderColor: '#252526',
+                        borderWidth: 2
                     }]
                 },
                 options: {
@@ -114,11 +175,20 @@
                     maintainAspectRatio: false,
                     plugins: {
                         legend: {
-                            position: 'right'
+                            position: 'right',
+                            labels: {
+                                padding: 20,
+                                font: { size: 12 }
+                            }
                         },
                         tooltip: {
+                            backgroundColor: '#2D2D30',
+                            titleColor: '#E1E1E1',
+                            bodyColor: '#E1E1E1',
+                            borderColor: '#3E3E42',
+                            borderWidth: 1,
                             callbacks: {
-                                label: context => `${context.label}: ${context.raw}`
+                                label: context => ` ${context.label}: ${context.raw} nodes`
                             }
                         }
                     }

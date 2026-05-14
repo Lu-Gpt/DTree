@@ -6,6 +6,9 @@ using Microsoft.Extensions.Configuration;
 
 namespace DTree.Service
 {
+    /// <summary>
+    /// 使用 System.Text.Json 實作的 Gemini API 服務，支援文字與圖片內容生成。
+    /// </summary>
     public sealed class GeminiSystemTextJsonService : IGeminiService
     {
         private const string DefaultModel = "gemini-flash-latest";
@@ -20,6 +23,11 @@ namespace DTree.Service
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase
         };
 
+        /// <summary>
+        /// 初始化 <see cref="GeminiSystemTextJsonService"/> 類別的新執行個體。
+        /// </summary>
+        /// <param name="options">Gemini 設定選項。</param>
+        /// <param name="httpClient">選用的 HttpClient。若未提供則會自動建立。</param>
         public GeminiSystemTextJsonService(GeminiOptions options, HttpClient? httpClient = null)
         {
             this.options = options;
@@ -30,6 +38,11 @@ namespace DTree.Service
             disposeHttpClient = httpClient is null;
         }
 
+        /// <summary>
+        /// 從應用程式設定檔 (預設為 appsettings.json) 建立服務執行個體。
+        /// </summary>
+        /// <param name="filePath">設定檔路徑。</param>
+        /// <returns>初始化完成的 <see cref="GeminiSystemTextJsonService"/>。</returns>
         public static GeminiSystemTextJsonService FromAppSettings(string filePath = "appsettings.json")
         {
             var fullPath = Path.GetFullPath(filePath);
@@ -46,6 +59,7 @@ namespace DTree.Service
             return new GeminiSystemTextJsonService(options);
         }
 
+        /// <inheritdoc/>
         public async Task<string> GenerateContentAsync(
             string prompt,
             IReadOnlyList<GeminiImageInput>? images = null,
@@ -77,6 +91,7 @@ namespace DTree.Service
             return GetResponseText(responseBody);
         }
 
+        /// <inheritdoc/>
         public void Dispose()
         {
             if (disposeHttpClient)
