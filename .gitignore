@@ -1,0 +1,10 @@
+﻿################################################################################
+# 這個 .gitignore 檔案由 Microsoft(R) Visual Studio 自動建立。
+################################################################################
+
+/bin/Debug/net10.0-windows
+/obj
+/DTree.csproj.user
+/appsettings.json
+/GIT理解.md
+/GEMINI.md
